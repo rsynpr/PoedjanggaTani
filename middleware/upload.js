@@ -1,9 +1,15 @@
+
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-const dest = path.join(__dirname, '../uploads/bukti');
-if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+const dest = process.env.VERCEL
+  ? path.join('/tmp', 'uploads', 'bukti')
+  : path.join(__dirname, '../uploads/bukti');
+
+if (!fs.existsSync(dest)) {
+  fs.mkdirSync(dest, { recursive: true });
+}
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, dest),
@@ -15,4 +21,5 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({ storage });
+
 module.exports = upload;
