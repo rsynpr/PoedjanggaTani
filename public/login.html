@@ -54,6 +54,39 @@
 
           <button type="submit" id="loginButton">Masuk</button>
 
+          <div style="display:flex;align-items:center;gap:12px;margin:20px 0;">
+            <hr style="flex:1;">
+            <small style="color:#888;">atau</small>
+            <hr style="flex:1;">
+          </div>
+
+          <button
+            type="button"
+            id="googleLoginButton"
+            style="
+              width:100%;
+              background:#ffffff;
+              color:#333333;
+              border:1px solid #dadce0;
+              padding:10px;
+              border-radius:6px;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              gap:10px;
+              font-weight:500;
+              transition:background 0.2s ease;
+            "
+          >
+            <svg width="20" height="20" viewBox="0 0 48 48">
+              <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6v5h6.5c3.8-3.5 6.1-8.6 6.1-14.7z"/>
+              <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 2-7 2-5.4 0-10-3.7-11.7-8.6H5.6v5.2C9 39.4 16 44 24 44z"/>
+              <path fill="#FBBC05" d="M12.3 27.6a12 12 0 0 1 0-7.2v-5.2H5.6a20 20 0 0 0 0 17.6z"/>
+              <path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.7 29.5 4 24 4 16 4 9 8.6 5.6 15.2l6.7 5.2c1.7-4.9 6.3-8.6 11.7-8.6z"/>
+            </svg>
+            Masuk dengan Google
+          </button>
+
           <div class="text-center mt-3">
             <small>
               Belum punya akun?
@@ -73,6 +106,7 @@
     </div>
   </div>
 
+  <!-- LOGIN EMAIL DAN PASSWORD -->
   <script>
     const API_URL = window.location.hostname === "localhost"
       ? "http://localhost:5000"
@@ -126,15 +160,12 @@
         const expiresAt = Date.now() + 15 * 60 * 1000;
 
         if (data.role === "admin") {
-          // Token admin terpisah dari token user
           localStorage.setItem("adminToken", data.accessToken);
           localStorage.setItem("adminExpiresAt", expiresAt);
 
           alert("Login admin berhasil.");
           window.location.replace("/admin");
-
         } else {
-          // Token user tetap menggunakan key token
           localStorage.setItem("token", data.accessToken);
           localStorage.setItem("expiresAt", expiresAt);
 
@@ -154,10 +185,109 @@
       } catch (err) {
         console.error("Login error:", err);
         alert("Terjadi kesalahan saat menghubungi server.");
-
       } finally {
         button.disabled = false;
         button.textContent = "Masuk";
+      }
+    });
+  </script>
+
+  <!-- GOOGLE LOGIN FIREBASE -->
+  <script type="module">
+    import { initializeApp } from
+      "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+    const API_URL = window.location.hostname === "localhost"
+      ? "http://localhost:5000"
+      : "https://poedjangga-tani.vercel.app";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyChhjjoIBbH3lbn9zmmJXpWMGdGaJ2pUh0",
+      authDomain: "poedjangga-tani.firebaseapp.com",
+      projectId: "poedjangga-tani",
+      storageBucket: "poedjangga-tani.firebasestorage.app",
+      messagingSenderId: "288667222682",
+      appId: "1:288667222682:web:cfdb9b6ec84c4a476cd523",
+      measurementId: "G-FHKSWSJXNK"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    const googleButton = document.getElementById("googleLoginButton");
+
+    googleButton.addEventListener("click", async () => {
+      googleButton.disabled = true;
+      googleButton.textContent = "Menghubungkan...";
+
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const idToken = await result.user.getIdToken();
+
+        const response = await fetch(
+          `${API_URL}/api/auth/google-login`,
+          {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ idToken })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Google Login gagal.");
+        }
+
+        if (!data.accessToken || data.role !== "user") {
+          throw new Error("Data login dari server tidak valid.");
+        }
+
+        const expiresAt = Date.now() + 15 * 60 * 1000;
+
+        localStorage.setItem("token", data.accessToken);
+        localStorage.setItem("expiresAt", expiresAt);
+
+        alert("Login dengan Google berhasil!");
+
+        const redirectUrl = localStorage.getItem("redirectAfterLogin");
+        localStorage.removeItem("redirectAfterLogin");
+
+        if (localStorage.getItem("directBuy")) {
+          localStorage.removeItem("directBuy");
+          window.location.replace("keranjang.html");
+        } else {
+          window.location.replace(redirectUrl || "index.html");
+        }
+
+      } catch (error) {
+        console.error("Google Login Error:", error);
+
+        if (error.code !== "auth/popup-closed-by-user") {
+          alert(error.message || "Google Login gagal.");
+        }
+
+      } finally {
+        googleButton.disabled = false;
+        googleButton.innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 48 48">
+            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6v5h6.5c3.8-3.5 6.1-8.6 6.1-14.7z"/>
+            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 2-7 2-5.4 0-10-3.7-11.7-8.6H5.6v5.2C9 39.4 16 44 24 44z"/>
+            <path fill="#FBBC05" d="M12.3 27.6a12 12 0 0 1 0-7.2v-5.2H5.6a20 20 0 0 0 0 17.6z"/>
+            <path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.7 29.5 4 24 4 16 4 9 8.6 5.6 15.2l6.7 5.2c1.7-4.9 6.3-8.6 11.7-8.6z"/>
+          </svg>
+          Masuk dengan Google
+        `;
       }
     });
   </script>
