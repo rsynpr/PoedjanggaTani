@@ -185,7 +185,7 @@
     containerBuah.innerHTML = "";
 
     try {
-      const res = await fetch('http://localhost:5000/api/products');
+      const res = await fetch('https://poedjangga-tani.vercel.app/api/products');
       const data = await res.json();
       console.log("Produk dari server:", data);
 
@@ -278,7 +278,7 @@
   }
 
   async function loadNamaNavbar() {
-    const res = await fetchWithToken("http://localhost:5000/api/auth/profile");
+    const res = await fetchWithToken("https://poedjangga-tani.vercel.app/api/auth/profile");
     if (!res || !res.ok) return;
     const data = await res.json();
     const navbar = document.getElementById("namaNavbar");
@@ -306,7 +306,7 @@
   function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("expiresAt");
-    fetch("http://localhost:5000/api/auth/logout", {
+    fetch("https://poedjangga-tani.vercel.app/api/auth/logout", {
       method: "POST",
       credentials: "include",
     }).finally(() => {

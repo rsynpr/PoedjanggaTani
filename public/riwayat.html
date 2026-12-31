@@ -89,7 +89,7 @@
       container.innerHTML = '<p>Memuat data...</p>';
 
       try {
-        const transaksi = await fetchWithToken('http://localhost:5000/api/transactions/mine');
+        const transaksi = await fetchWithToken('https://poedjangga-tani.vercel.app/api/transactions/mine');
         container.innerHTML = '';
 
        const filtered = transaksi.filter(trx => {
@@ -185,7 +185,7 @@
       formData.append('bukti', file);
 
       try {
-        const res = await fetch(`http://localhost:5000/api/transactions/upload/${id}`, {
+        const res = await fetch(`https://poedjangga-tani.vercel.app/api/transactions/upload/${id}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
           body: formData,
@@ -205,7 +205,7 @@
       if (!confirm('Yakin ingin membatalkan transaksi ini?')) return;
 
       try {
-        const res = await fetch(`http://localhost:5000/api/transactions/${id}/cancel`, {
+        const res = await fetch(`https://poedjangga-tani.vercel.app/api/transactions/${id}/cancel`, {
           method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
           credentials: 'include'
@@ -221,7 +221,7 @@
     }
 
     function cetakStruk(id) {
-      window.open(`http://localhost:5000/api/transactions/${id}/receipt`, '_blank');
+      window.open(`https://poedjangga-tani.vercel.app/api/transactions/${id}/receipt`, '_blank');
     }
 
     window.onload = loadRiwayat;

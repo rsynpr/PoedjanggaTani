@@ -71,7 +71,7 @@
     function logout() {
       localStorage.removeItem("token");
       localStorage.removeItem("expiresAt");
-      fetch("http://localhost:5000/api/auth/logout", {
+      fetch("https://poedjangga-tani.vercel.app/api/auth/logout", {
         method: "POST",
         credentials: "include",
       }).finally(() => {
@@ -88,7 +88,7 @@
       }
 
       try {
-        const res = await fetch("http://localhost:5000/api/auth/profile", {
+        const res = await fetch("https://poedjangga-tani.vercel.app/api/auth/profile", {
           headers: { Authorization: "Bearer " + token }
         });
         const data = await res.json();
@@ -197,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log(" Kirim fetch ke server dengan data:", transaksi);
 
     try {
-      const res = await fetch('http://localhost:5000/api/transactions', {
+      const res = await fetch('https://poedjangga-tani.vercel.app/api/transactions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

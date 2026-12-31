@@ -199,7 +199,7 @@ async function fetchWithToken(url, options = {}) {
   let response = await fetch(url, options);
 
   if (response.status === 401 || response.status === 403) {
-    const refresh = await fetch("http://localhost:5000/api/auth/refresh", {
+    const refresh = await fetch("https://poedjangga-tani.vercel.app/api/auth/refresh", {
       method: "POST",
       credentials: "include",
     });
@@ -355,7 +355,7 @@ async function loadRiwayatMini() {
       return;
     }
 
-    const res = await fetch("http://localhost:5000/api/transactions/mine", {
+    const res = await fetch("https://poedjangga-tani.vercel.app/api/transactions/mine", {
       headers: { Authorization: `Bearer ${token}` },
       credentials: "include"
     });
