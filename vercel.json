@@ -5,6 +5,10 @@
     {
       "source": "/api/:path*",
       "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin",
+      "destination": "/private/admin.html"
     }
   ]
 }
