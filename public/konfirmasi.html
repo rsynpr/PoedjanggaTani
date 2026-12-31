@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Konfirmasi Pembayaran - Poedjangga Tani</title>
   <link rel="icon" href="assets/img/logo.png" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -32,86 +33,101 @@
   </footer>
 
   <script>
-  document.addEventListener("DOMContentLoaded", async () => {
-    const idTransaksi = localStorage.getItem("idTransaksi");
-    const metodeRaw = localStorage.getItem("metodePembayaran");
-    const total = localStorage.getItem("totalHarga");
-    const token = localStorage.getItem("token");
+    // Otomatis memilih API lokal atau Vercel
+    const API_URL = window.location.hostname === "localhost"
+      ? "http://localhost:5000"
+      : "https://poedjangga-tani.vercel.app";
 
-    console.log("📦 Konfirmasi Page Loaded");
-    console.log("🆔 idTransaksi:", idTransaksi);
-    console.log("💳 metodePembayaran:", metodeRaw);
-    console.log("💰 totalHarga:", total);
-    console.log("🔑 token:", token);
+    document.addEventListener("DOMContentLoaded", async () => {
+      const idTransaksi = localStorage.getItem("idTransaksi");
+      const metodeRaw = localStorage.getItem("metodePembayaran");
+      const total = localStorage.getItem("totalHarga");
+      let token = localStorage.getItem("token");
 
-    if (!idTransaksi || !metodeRaw || !total || !token) {
-      alert("Halaman ini tidak bisa diakses langsung.");
-      localStorage.clear();
-      window.location.href = "keranjang.html";
-      return;
-    }
+      console.log("Konfirmasi Page Loaded");
+      console.log("idTransaksi:", idTransaksi);
+      console.log("metodePembayaran:", metodeRaw);
+      console.log("totalHarga:", total);
+      console.log("API:", API_URL);
 
-    const metode = metodeRaw.toLowerCase();
-    localStorage.removeItem("keranjang");
-
-    
-    document.getElementById("metodeBayar").textContent = metode;
-    document.getElementById("totalBayar").textContent = total;
-
-    const detail = document.getElementById("detail-pembayaran");
-    const uploadWrapper = document.getElementById("uploadBuktiWrapper");
-
-    
-    if (metode === "transfer") {
-      detail.innerHTML = `
-        <h5>Transfer ke Rekening:</h5>
-        <ul>
-          <li><strong>Bank:</strong> BCA</li>
-          <li><strong>No Rekening:</strong> 1234567890</li>
-          <li><strong>Atas Nama:</strong> Poedjangga Tani</li>
-        </ul>`;
-    } else if (metode === "ewallet") {
-      detail.innerHTML = `
-        <h5>Pembayaran E-Wallet:</h5>
-        <ul><li><strong>OVO/DANA/GoPay:</strong> 0812-3456-7890</li></ul>`;
-    } else if (metode === "cod") {
-      detail.innerHTML = `<p>Pembayaran akan dilakukan di tempat saat pesanan tiba. Terima kasih!</p>`;
-    } else {
-      detail.innerHTML = `<p><em>Metode tidak dikenali atau belum dipilih.</em></p>`;
-    }
-
-    try {
-      const res = await fetch(`https://poedjangga-tani.vercel.app/api/transactions/${idTransaksi}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (!res.ok) throw new Error("Transaksi tidak ditemukan");
-
-      const trx = await res.json();
-      console.log(" Transaksi ditemukan:", trx);
-
-      const status = trx.statusPembayaran;
-
-      if (status === "pending" || status === "menunggu konfirmasi") {
-        uploadWrapper.classList.remove("d-none");
-      } else if (status === "diterima") {
-        detail.insertAdjacentHTML("beforeend", `
-          <div class="alert alert-success mt-3"> Bukti pembayaran sudah diterima.</div>
-        `);
-      } else if (status === "gagal") {
-        detail.insertAdjacentHTML("beforeend", `
-          <div class="alert alert-danger mt-3"> Bukti pembayaran ditolak. Silakan upload ulang atau hubungi admin.</div>
-        `);
-      } else {
-        detail.insertAdjacentHTML("beforeend", `
-          <div class="alert alert-warning mt-3">Status saat ini: ${status}</div>
-        `);
+      if (!token) {
+        localStorage.setItem("redirectAfterLogin", "keranjang.html");
+        alert("Silakan login terlebih dahulu.");
+        window.location.href = "login.html";
+        return;
       }
-    } catch (err) {
-      console.error(" Gagal fetch transaksi:", err);
-      alert("Gagal memuat transaksi. Kamu akan dialihkan ke Riwayat.");
-      window.location.href = "riwayat.html";
-    }
+
+      if (!idTransaksi || !metodeRaw || !total) {
+        alert("Halaman ini tidak bisa diakses langsung.");
+        window.location.href = "keranjang.html";
+        return;
+      }
+
+      const metode = metodeRaw.toLowerCase();
+
+      document.getElementById("metodeBayar").textContent = metode;
+      document.getElementById("totalBayar").textContent = total;
+
+      const detail = document.getElementById("detail-pembayaran");
+      const uploadWrapper = document.getElementById("uploadBuktiWrapper");
+
+      if (metode === "transfer") {
+        detail.innerHTML = `
+          <h5>Transfer ke Rekening:</h5>
+          <ul>
+            <li><strong>Bank:</strong> BCA</li>
+            <li><strong>No Rekening:</strong> 1234567890</li>
+            <li><strong>Atas Nama:</strong> Poedjangga Tani</li>
+          </ul>`;
+      } else if (metode === "ewallet") {
+        detail.innerHTML = `
+          <h5>Pembayaran E-Wallet:</h5>
+          <ul><li><strong>OVO/DANA/GoPay:</strong> 0812-3456-7890</li></ul>`;
+      } else if (metode === "cod") {
+        detail.innerHTML = `<p>Pembayaran akan dilakukan di tempat saat pesanan tiba. Terima kasih!</p>`;
+      } else {
+        detail.innerHTML = `<p><em>Metode tidak dikenali atau belum dipilih.</em></p>`;
+      }
+
+      // Ambil detail transaksi dari server yang sedang digunakan
+      try {
+        const res = await fetch(`${API_URL}/api/transactions/${idTransaksi}`, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`Transaksi gagal dimuat (${res.status}): ${errorText}`);
+        }
+
+        const trx = await res.json();
+        console.log("Transaksi ditemukan:", trx);
+
+        const status = trx.statusPembayaran;
+
+        if (status === "pending" || status === "menunggu konfirmasi") {
+          uploadWrapper.classList.remove("d-none");
+        } else if (status === "diterima") {
+          detail.insertAdjacentHTML("beforeend", `
+            <div class="alert alert-success mt-3">Bukti pembayaran sudah diterima.</div>
+          `);
+        } else if (status === "gagal") {
+          detail.insertAdjacentHTML("beforeend", `
+            <div class="alert alert-danger mt-3">Bukti pembayaran ditolak. Silakan upload ulang atau hubungi admin.</div>
+          `);
+          uploadWrapper.classList.remove("d-none");
+        } else {
+          detail.insertAdjacentHTML("beforeend", `
+            <div class="alert alert-warning mt-3">Status saat ini: ${status || "Belum diketahui"}</div>
+          `);
+        }
+      } catch (err) {
+        console.error("Gagal fetch transaksi:", err);
+        alert("Gagal memuat transaksi. Periksa koneksi server terlebih dahulu.");
+        return;
+      }
 
       const buktiInput = document.getElementById("buktiTransfer");
       const preview = document.getElementById("previewBukti");
@@ -121,10 +137,11 @@
         const file = this.files[0];
         if (!file) return;
 
-        console.log("📎 File dipilih:", file.name, "| Type:", file.type, "| Size:", file.size);
+        console.log("File dipilih:", file.name, "| Type:", file.type, "| Size:", file.size);
 
         if (file.size > 2 * 1024 * 1024) {
           preview.innerHTML = `<p class="text-danger">Ukuran maksimal 2MB.</p>`;
+          this.value = "";
           return;
         }
 
@@ -144,46 +161,50 @@
           preview.innerHTML = `<p class="text-muted">File PDF: <strong>${file.name}</strong></p>`;
         } else {
           preview.innerHTML = `<p class="text-danger">Format tidak didukung. Gunakan JPG, PNG, atau PDF.</p>`;
+          this.value = "";
         }
       });
 
       document.getElementById("btnUploadBukti").addEventListener("click", async () => {
         const file = buktiInput.files[0];
         if (!file) return alert("Silakan pilih file bukti terlebih dahulu.");
-
         if (file.size > 2 * 1024 * 1024) return alert("Ukuran file terlalu besar (maks 2MB).");
 
         const formData = new FormData();
         formData.append("bukti", file);
 
-        console.log("📤 Uploading file:", file.name);
+        console.log("Uploading file:", file.name);
 
         try {
-          const res = await fetch(`https://poedjangga-tani.vercel.app/api/transactions/upload/${idTransaksi}`, {
+          const res = await fetch(`${API_URL}/api/transactions/upload/${idTransaksi}`, {
             method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
             body: formData
           });
 
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
+
           if (res.ok) {
-            alert(" Bukti pembayaran berhasil dikirim.");
+            alert("Bukti pembayaran berhasil dikirim.");
             window.location.href = "riwayat.html";
           } else {
-            alert(" Gagal mengunggah bukti: " + data.message);
+            alert("Gagal mengunggah bukti: " + (data.message || data.error || "Terjadi kesalahan."));
             console.error("Upload failed:", data);
           }
         } catch (err) {
           alert("Terjadi kesalahan saat mengunggah bukti.");
-          console.error(" Upload error:", err);
+          console.error("Upload error:", err);
         }
       });
 
       function checkSessionExpiration() {
         const expiresAt = localStorage.getItem("expiresAt");
-        if (expiresAt && Date.now() > parseInt(expiresAt)) {
+        if (expiresAt && Date.now() > parseInt(expiresAt, 10)) {
           alert("Sesi kamu telah berakhir. Silakan login ulang.");
-          localStorage.clear();
+          localStorage.removeItem("token");
+          localStorage.removeItem("expiresAt");
           window.location.href = "login.html";
         }
       }

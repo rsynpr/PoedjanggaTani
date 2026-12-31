@@ -133,6 +133,10 @@
   </div>
 
   <script>
+  const API_URL = window.location.hostname === "localhost"
+    ? "http://localhost:5000"
+    : "https://poedjangga-tani.vercel.app";
+
   let isEditing = false;
 
   function setFormDisabled(disabled) {
@@ -155,7 +159,7 @@
     let response = await fetch(url, options);
 
     if (response.status === 401 || response.status === 403) {
-      const refresh = await fetch("https://poedjangga-tani.vercel.app/api/auth/refresh", {
+      const refresh = await fetch(`${API_URL}/api/auth/refresh`, {
         method: "POST",
         credentials: "include",
       });
@@ -178,7 +182,7 @@
 
 async function loadProfile() {
   console.log(" Memuat profil...");
-  const res = await fetchWithToken("https://poedjangga-tani.vercel.app/api/auth/profile");
+  const res = await fetchWithToken(`${API_URL}/api/auth/profile`);
 
   if (!res || !res.ok) {
     console.error("Gagal memuat profil. Status:", res?.status);
@@ -215,7 +219,7 @@ async function loadProfile() {
   alamat: document.getElementById("alamat").value,
 };
 
-    const res = await fetchWithToken("https://poedjangga-tani.vercel.app/api/auth/profile", {
+    const res = await fetchWithToken(`${API_URL}/api/auth/profile`, {
       method: "PUT",
       body: JSON.stringify(updatedData),
     });
@@ -263,7 +267,7 @@ function logout() {
   localStorage.removeItem("expiresAt");
 
 
-  fetch("https://poedjangga-tani.vercel.app/api/auth/logout", {
+  fetch(`${API_URL}/api/auth/logout`, {
     method: "POST",
     credentials: "include",
   }).finally(() => {

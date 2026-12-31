@@ -198,15 +198,20 @@
 
 
 <script>
-const token = localStorage.getItem('token');
+const API_URL = window.location.hostname === "localhost"
+  ? "http://localhost:5000"
+  : "https://poedjangga-tani.vercel.app";
+
+const token = localStorage.getItem('adminToken');
+
 if (!token) {
-  alert('Silakan login terlebih dahulu.');
-  window.location.href = 'login.html';
+  alert('Silakan login sebagai admin terlebih dahulu.');
+  window.location.replace('login.html');
 }
 
 async function loadProduk() {
   try {
-    const res = await fetch("https://poedjangga-tani.vercel.app/api/products");
+    const res = await fetch(`${API_URL}/api/products`);
     const data = await res.json();
 
     const grid = document.getElementById("produkGrid");
@@ -247,7 +252,7 @@ async function loadProduk() {
 
 async function hapusProduk(id) {
   if (!confirm("Yakin ingin hapus produk ini?")) return;
-  const res = await fetch(`https://poedjangga-tani.vercel.app/api/products/${id}`, {
+  const res = await fetch(`${API_URL}/api/products/${id}`, {
     method: "DELETE",
     headers: { Authorization: "Bearer " + token }
   });
@@ -262,7 +267,7 @@ async function hapusProduk(id) {
 }
 async function editProduk(id) {
   try {
-    const res = await fetch(`https://poedjangga-tani.vercel.app/api/products/detail/${id}`);
+    const res = await fetch(`${API_URL}/api/products/detail/${id}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.message);
 
@@ -294,7 +299,7 @@ document.getElementById("editProdukForm").addEventListener("submit", async funct
   };
 
   try {
-    const res = await fetch(`https://poedjangga-tani.vercel.app/api/products/${id}`, {
+    const res = await fetch(`${API_URL}/api/products/${id}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -329,7 +334,7 @@ document.getElementById("tambahProdukForm").addEventListener("submit", async fun
   const body = { nama, harga, stok, gambar, kategori, satuan };
 
   try {
-    const res = await fetch("https://poedjangga-tani.vercel.app/api/products", {
+    const res = await fetch(`${API_URL}/api/products`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -355,7 +360,7 @@ document.getElementById("tambahProdukForm").addEventListener("submit", async fun
 async function loadTransaksiAdmin() {
   const list = document.getElementById("transaksiList");
   try {
-    const res = await fetch("https://poedjangga-tani.vercel.app/api/transactions/all", {
+    const res = await fetch(`${API_URL}/api/transactions/all`, {
       headers: { Authorization: "Bearer " + token }
     });
 
@@ -414,13 +419,13 @@ async function loadTransaksiAdmin() {
 async function loadDashboardStats() {
   try {
     
-    const resProduk = await fetch("https://poedjangga-tani.vercel.app/api/products");
+    const resProduk = await fetch(`${API_URL}/api/products`);
     const dataProduk = await resProduk.json();
     document.getElementById("totalProduk").textContent = dataProduk.length;
 
 
     
-    const resTrx = await fetch("https://poedjangga-tani.vercel.app/api/transactions/all", {
+    const resTrx = await fetch(`${API_URL}/api/transactions/all`, {
       headers: { Authorization: "Bearer " + token }
     });
     const dataTrx = await resTrx.json();
@@ -488,7 +493,7 @@ async function updateStatus(id, status) {
 
   if (status === 'resetPembayaran') {
     try {
-      const res = await fetch(`https://poedjangga-tani.vercel.app/api/transactions/reset-bukti/${id}`, {
+      const res = await fetch(`${API_URL}/api/transactions/reset-bukti/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -516,7 +521,7 @@ async function updateStatus(id, status) {
   else if (status === 'konfirmasiPembayaran') body.pembayaran = 'diterima';
   else if (status === 'tolakPembayaran') body.pembayaran = 'gagal';
 
-  const res = await fetch(`https://poedjangga-tani.vercel.app/api/transactions/${id}/status`, {
+  const res = await fetch(`${API_URL}/api/transactions/${id}/status`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -534,15 +539,26 @@ async function updateStatus(id, status) {
   }
 }
 
-function logout() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("expiresAt");
-  fetch("https://poedjangga-tani.vercel.app/api/auth/logout", {
-    method: "POST",
-    credentials: "include"
-  }).finally(() => {
-    window.location.href = "login.html";
-  });
+async function logout() {
+  try {
+    await fetch(`${API_URL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        role: 'admin'
+      })
+    });
+  } catch (err) {
+    console.error('Logout admin error:', err);
+  }
+
+  localStorage.removeItem('adminToken');
+  localStorage.removeItem('adminExpiresAt');
+
+  window.location.replace('login.html');
 }
 
 window.onload = () => {

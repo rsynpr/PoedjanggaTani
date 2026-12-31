@@ -25,8 +25,6 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-
-
 // Koneksi MongoDB
 let dbConnection;
 
@@ -51,13 +49,21 @@ app.use(async (req, res, next) => {
     next();
   } catch (err) {
     console.error('MongoDB connection failed:', err);
-    res.status(500).json({ error: 'Database connection failed' });
+    res.status(500).json({
+      error: 'Database connection failed'
+    });
   }
 });
 
+// API Routes
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/auth', authRoutes);
+
+// Halaman admin private
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'private', 'admin.html'));
+});
 
 // Jalankan server lokal
 if (require.main === module) {
@@ -67,7 +73,9 @@ if (require.main === module) {
         console.log(`Server running on port ${PORT}`);
       });
     })
-    .catch(err => console.error('MongoDB connection failed:', err));
+    .catch(err => {
+      console.error('MongoDB connection failed:', err);
+    });
 }
 
 module.exports = app;

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -10,30 +11,62 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/login.css" />
 </head>
+
 <body>
   <div class="container-auth">
     <div class="auth-card">
       <div class="auth-form">
-        <img src="assets/img/logo.png" alt="Logo Poedjangga Tani" style="display: block; margin: 0 auto 1rem; width: 100px" />
+        <img
+          src="assets/img/logo.png"
+          alt="Logo Poedjangga Tani"
+          style="display:block;margin:0 auto 1rem;width:100px"
+        />
+
         <h2>Masuk</h2>
+
         <form id="loginForm">
           <label for="email">Email</label>
-          <input type="email" id="email" placeholder="Contoh: tani@buahsegar.id" required />
-          
+          <input
+            type="email"
+            id="email"
+            placeholder="Contoh: tani@buahsegar.id"
+            required
+          />
+
           <label for="password">Kata Sandi</label>
-          <div style="position: relative;">
-            <input type="password" id="password" placeholder="Kata rahasia panenmu" required style="padding-right: 40px;" />
-            <span onclick="togglePassword()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer;">
+
+          <div style="position:relative;">
+            <input
+              type="password"
+              id="password"
+              placeholder="Kata rahasia panenmu"
+              required
+              style="padding-right:40px;"
+            />
+
+            <span
+              onclick="togglePassword()"
+              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;"
+            >
               <i id="eyeIcon" class="fa-solid fa-eye text-dark"></i>
             </span>
           </div>
 
-          <button type="submit">Masuk</button>
+          <button type="submit" id="loginButton">Masuk</button>
+
           <div class="text-center mt-3">
-            <small>Belum punya akun? <a href="register.html" class="text-decoration-none" style="color: #558b2f;">Daftar di sini</a></small>
+            <small>
+              Belum punya akun?
+              <a
+                href="register.html"
+                class="text-decoration-none"
+                style="color:#558b2f;"
+              >Daftar di sini</a>
+            </small>
           </div>
         </form>
       </div>
+
       <div class="auth-image">
         <img src="assets/img/login.png" alt="Login Illustration" />
       </div>
@@ -41,66 +74,92 @@
   </div>
 
   <script>
+    const API_URL = window.location.hostname === "localhost"
+      ? "http://localhost:5000"
+      : "https://poedjangga-tani.vercel.app";
+
     function togglePassword() {
       const input = document.getElementById("password");
       const icon = document.getElementById("eyeIcon");
+
       const isVisible = input.type === "text";
 
       input.type = isVisible ? "password" : "text";
-      icon.classList = isVisible ? "fa-solid fa-eye text-dark" : "fa-solid fa-eye-slash text-dark";
+
+      icon.className = isVisible
+        ? "fa-solid fa-eye text-dark"
+        : "fa-solid fa-eye-slash text-dark";
     }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      const email = document.getElementById("email").value;
+      const button = document.getElementById("loginButton");
+      const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
 
+      button.disabled = true;
+      button.textContent = "Memproses...";
+
       try {
-        const res = await fetch("https://poedjangga-tani.vercel.app/api/auth/login", {
+        const res = await fetch(`${API_URL}/api/auth/login`, {
           method: "POST",
           credentials: "include",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify({ email, password })
         });
 
-        const contentType = res.headers.get("content-type");
-const raw = await res.text();
-console.log("🧾 Response raw:", res.status, raw);
+        const data = await res.json();
 
-let data;
-if (contentType && contentType.includes("application/json")) {
-  try {
-    data = JSON.parse(raw);
-  } catch (e) {
-    alert("Format respons tidak bisa diproses.");
-    return;
-  }
-} else {
-  alert("Respons dari server bukan JSON:\n" + raw);
-  return;
-}
+        if (!res.ok) {
+          alert(data.error || "Login gagal. Coba lagi.");
+          return;
+        }
 
+        if (!data.accessToken || !data.role) {
+          alert("Data login dari server tidak lengkap.");
+          return;
+        }
 
-        if (res.ok) {
-          localStorage.setItem("token", data.accessToken);
-          localStorage.setItem("expiresAt", Date.now() + 60 * 60 * 1000);
-
-          alert("Login berhasil");
+        const expiresAt = Date.now() + 15 * 60 * 1000;
 
         if (data.role === "admin") {
-          window.location.href = "admin.html";
+          // Token admin terpisah dari token user
+          localStorage.setItem("adminToken", data.accessToken);
+          localStorage.setItem("adminExpiresAt", expiresAt);
+
+          alert("Login admin berhasil.");
+          window.location.replace("/admin");
+
         } else {
-          window.location.href = "index.html";
+          // Token user tetap menggunakan key token
+          localStorage.setItem("token", data.accessToken);
+          localStorage.setItem("expiresAt", expiresAt);
+
+          alert("Login berhasil.");
+
+          const redirectUrl = localStorage.getItem("redirectAfterLogin");
+          localStorage.removeItem("redirectAfterLogin");
+
+          if (localStorage.getItem("directBuy")) {
+            localStorage.removeItem("directBuy");
+            window.location.replace("keranjang.html");
+          } else {
+            window.location.replace(redirectUrl || "index.html");
+          }
         }
-      } else {
-        alert(data.error || "Login gagal. Coba lagi.");
+
+      } catch (err) {
+        console.error("Login error:", err);
+        alert("Terjadi kesalahan saat menghubungi server.");
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "Masuk";
       }
-    } catch (err) {
-      alert("Terjadi kesalahan saat menghubungi server.");
-      console.error(" Error:", err);
-    }
-  });
+    });
   </script>
 </body>
 </html>
