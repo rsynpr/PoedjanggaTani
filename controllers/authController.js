@@ -1,6 +1,7 @@
 
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
+const firebaseAdmin = require('../config/firebase');
 
 // ==========================================
 // TOKEN GENERATORS
@@ -358,6 +359,100 @@ exports.loginAdmin = async (req, res) => {
 
     res.status(500).json({
       error: 'Login gagal: ' + err.message
+    });
+  }
+};
+
+// ==========================================
+// GOOGLE LOGIN (USER ONLY)
+// ==========================================
+exports.googleLogin = async (req, res) => {
+  try {
+    const { idToken } = req.body;
+
+    if (!idToken) {
+      return res.status(400).json({
+        error: 'Token Google tidak ditemukan.'
+      });
+    }
+
+    // Verifikasi token dari Firebase
+    const decodedToken = await firebaseAdmin.verifyIdToken(idToken);
+
+    const email = decodedToken.email?.toLowerCase();
+    const googleId = decodedToken.uid;
+
+    if (!email || !decodedToken.email_verified) {
+      return res.status(401).json({
+        error: 'Email Google belum terverifikasi.'
+      });
+    }
+
+    // Cari akun berdasarkan Google ID atau email
+    let user = await User.findOne({
+      $or: [
+        { googleId },
+        { email }
+      ]
+    });
+
+    // Tolak jika email tersebut milik admin
+    if (user && user.role !== 'user') {
+      return res.status(403).json({
+        error: 'Login Google hanya tersedia untuk pengguna.'
+      });
+    }
+
+    if (!user) {
+      const baseUsername = email.split('@')[0]
+        .replace(/[^a-zA-Z0-9_]/g, '')
+        .slice(0, 20) || 'pengguna';
+
+      let username = baseUsername;
+      let counter = 1;
+
+      while (await User.exists({ username })) {
+        username = `${baseUsername}${counter++}`;
+      }
+
+      user = new User({
+        nama: decodedToken.name || baseUsername,
+        username,
+        email,
+        googleId,
+        authProvider: 'google',
+        role: 'user'
+      });
+
+      await user.save();
+    } else {
+      if (user.googleId && user.googleId !== googleId) {
+        return res.status(403).json({
+          error: 'Akun Google tidak cocok.'
+        });
+      }
+
+      user.googleId = googleId;
+      user.authProvider = 'google';
+      await user.save();
+    }
+
+    const accessToken = generateAccessToken(user);
+    const refreshToken = generateRefreshToken(user);
+
+    res.cookie('userRefreshToken', refreshToken, cookieOptions);
+
+    return res.json({
+      message: 'Login Google berhasil.',
+      accessToken,
+      role: 'user'
+    });
+
+  } catch (err) {
+    console.error('Google login error:', err);
+
+    return res.status(401).json({
+      error: 'Login Google gagal.'
     });
   }
 };
